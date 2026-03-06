@@ -1,0 +1,86 @@
+# Device QA Monitor - Configuration
+# cp config.example.yaml config.yaml
+
+# GPX Dashboard Login
+gpx_base_url: "https://admin.gpx.co"
+gpx_username: "your.email@company.com"
+gpx_password: "your_password_here"
+
+# ---------------------------------------------------------------------------
+# Slack - Webhook (for notifications from command-line mode)
+# ---------------------------------------------------------------------------
+slack_webhook_url: "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
+
+# ---------------------------------------------------------------------------
+# Slack - Bot Tokens (for @mention mode via slack_bot.py)
+# ---------------------------------------------------------------------------
+# These are needed ONLY if you want to trigger the monitor via @mentions.
+# See SLACK_BOT_SETUP.md for how to get these.
+slack_bot_token: "xoxb-your-bot-token-here"
+slack_app_token: "xapp-your-app-token-here"
+
+# ---------------------------------------------------------------------------
+# Polling & Timeouts
+# ---------------------------------------------------------------------------
+poll_interval_seconds: 30
+default_timeout_minutes: 20
+slow_device_timeout_minutes: 150
+
+slow_device_keywords:
+  - "road wired"
+  - "assettrack wired"
+  - "protect plus"
+
+ignore_device_keywords:
+  - "smart label"
+
+# ---------------------------------------------------------------------------
+# QA Validation Profiles
+# ---------------------------------------------------------------------------
+# Each profile defines how many reports a device must send and at what interval.
+# The bot matches device types by keyword (longest match wins).
+qa_profiles:
+  - name: "3 Reports 15min Apart"
+    required_reports: 3
+    interval_minutes: 15
+    tolerance_minutes: 5
+    timeout_minutes: 75
+    poll_minutes: 3
+    device_types:
+      - "assettrack voyager"
+      - "microtrack"
+      - "mobile 200"
+
+  - name: "3 Reports 1hr Apart"
+    required_reports: 3
+    interval_minutes: 60
+    tolerance_minutes: 15
+    timeout_minutes: 240
+    poll_minutes: 10
+    device_types:
+      - "protect plus"
+
+  - name: "3 Reports 1 Day Apart"
+    required_reports: 3
+    interval_minutes: 1440
+    tolerance_minutes: 360
+    timeout_minutes: 4500
+    poll_minutes: 120
+    device_types:
+      - "assettrack charge"
+      - "assettrack mini"
+      - "assettrack"
+
+  - name: "1 Report"
+    required_reports: 1
+    interval_minutes: 0
+    tolerance_minutes: 0
+    timeout_minutes: 180
+    poll_minutes: 1
+    device_types:
+      - "road wired"
+      - "assettrack wired"
+      - "eco1"
+
+auto_detect_max_pages: 10
+headless: true

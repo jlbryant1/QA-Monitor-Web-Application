@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QA Device Monitor</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0e14;
+            --surface: #141820;
+            --surface2: #1a1f2b;
+            --border: #252b3a;
+            --text: #c8cdd8;
+            --text-dim: #6b7280;
+            --accent: #4f8ff7;
+            --accent-glow: rgba(79, 143, 247, 0.15);
+            --green: #34d399;
+            --green-glow: rgba(52, 211, 153, 0.15);
+            --red: #f87171;
+            --red-glow: rgba(248, 113, 113, 0.15);
+            --yellow: #fbbf24;
+            --yellow-glow: rgba(251, 191, 36, 0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent), #7c3aed);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .header h1 span {
+            color: var(--text-dim);
+            font-weight: 400;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.idle { background: var(--text-dim); animation: none; }
+        .status-dot.running { background: var(--accent); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* Main Layout */
+        .main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* Action Cards */
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            transition: border-color 0.2s;
+        }
+
+        .card:hover { border-color: var(--accent); }
+        .card.active { border-color: var(--accent); box-shadow: 0 0 20px var(--accent-glow); }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .card-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .card-icon.blue { background: var(--accent-glow); }
+        .card-icon.green { background: var(--green-glow); }
+        .card-icon.purple { background: rgba(124, 58, 237, 0.15); }
+
+        .card h2 {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .card p {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent);
+        }
+
+        input::placeholder {
+            color: var(--text-dim);
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        button {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        button:hover { filter: brightness(1.1); transform: translateY(-1px); }
+        button:active { transform: translateY(0); }
+        button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        button.secondary {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        button.danger {
+            background: var(--red);
+        }
+
+        button.auto-btn {
+            background: var(--green);
+            color: #0b0e14;
+            width: 100%;
+        }
+
+        /* Results Panel */
+        .results {
+            display: none;
+        }
+
+        .results.visible { display: block; }
+
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .results-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .stats {
+            display: flex;
+            gap: 16px;
+        }
+
+        .stat {
+            text-align: center;
+            padding: 14px 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            min-width: 90px;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .stat-value.green { color: var(--green); }
+        .stat-value.red { color: var(--red); }
+        .stat-value.yellow { color: var(--yellow); }
+        .stat-value.blue { color: var(--accent); }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+
+        /* Device Table */
+        .device-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        .device-table th {
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-dim);
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 60px;
+            background: var(--bg);
+        }
+
+        .device-table td {
+            padding: 10px 14px;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        .device-table tr:hover td {
+            background: var(--surface);
+        }
+
+        .serial {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge.passed { background: var(--green-glow); color: var(--green); }
+        .badge.failed { background: var(--red-glow); color: var(--red); }
+        .badge.pending { background: var(--accent-glow); color: var(--accent); }
+        .badge.warning { background: var(--yellow-glow); color: var(--yellow); }
+
+        .badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .badge.pending::before {
+            animation: pulse 1.5s infinite;
+        }
+
+        .progress-bar {
+            width: 80px;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-fill.complete { background: var(--green); }
+
+        /* Log Panel */
+        .log-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-top: 16px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .log-header {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: sticky;
+            top: 0;
+            background: var(--surface);
+        }
+
+        .log-entry {
+            padding: 4px 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--text-dim);
+        }
+
+        .log-entry .time {
+            color: var(--text-dim);
+            margin-right: 8px;
+        }
+
+        .log-entry.error { color: var(--red); }
+        .log-entry.warning { color: var(--yellow); }
+
+        /* Elapsed timer */
+        .elapsed {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main { padding: 16px; }
+            .actions { grid-template-columns: 1fr; }
+            .stats { flex-wrap: wrap; gap: 8px; }
+            .stat { flex: 1; min-width: 70px; padding: 10px; }
+            .stat-value { font-size: 20px; }
+            .device-table { font-size: 12px; }
+            .header h1 { font-size: 15px; }
+            .device-table td, .device-table th { padding: 8px 10px; }
+
+            /* Horizontal scroll for table on mobile */
+            .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        }
+
+        /* Stop button floating */
+        .stop-bar {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 200;
+        }
+
+        .stop-bar.visible { display: block; }
+
+        .stop-bar button {
+            padding: 12px 32px;
+            font-size: 14px;
+            border-radius: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-dim);
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-left">
+        <div class="logo">📡</div>
+        <h1>QA Device Monitor <span>Dashboard</span></h1>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+        <div class="status-dot idle" id="statusDot"></div>
+        <span style="font-size:13px; color:var(--text-dim);" id="statusText">Idle</span>
+    </div>
+</div>
+
+<div class="main">
+    <!-- Action Cards -->
+    <div class="actions" id="actionCards">
+        <div class="card" id="cardRun">
+            <div class="card-header">
+                <div class="card-icon green">🔍</div>
+                <h2>Auto-Detect</h2>
+            </div>
+            <p>Scan Inventory for unreported devices and monitor until they report in.</p>
+            <button class="auto-btn" onclick="startRun()">Scan & Monitor</button>
+        </div>
+
+        <div class="card" id="cardCheck">
+            <div class="card-header">
+                <div class="card-icon blue">📋</div>
+                <h2>Check Devices</h2>
+            </div>
+            <p>One-time lookup — see which devices in a range have reported today.</p>
+            <div class="input-row">
+                <input type="text" id="checkInput" placeholder="275302-275310" onkeydown="if(event.key==='Enter')startCheck()">
+                <button onclick="startCheck()">Check</button>
+            </div>
+        </div>
+
+        <div class="card" id="cardQa">
+            <div class="card-header">
+                <div class="card-icon purple">🧪</div>
+                <h2>QA Validation</h2>
+            </div>
+            <p>Full test — verify devices send the correct number of reports at expected intervals.</p>
+            <div class="input-row">
+                <input type="text" id="qaInput" placeholder="274713-274715" onkeydown="if(event.key==='Enter')startQa()">
+                <button onclick="startQa()">Start QA</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Panel -->
+    <div class="results" id="results">
+        <div class="results-header">
+            <h2 id="resultsTitle">Results</h2>
+            <span class="elapsed" id="elapsedTime"></span>
+        </div>
+
+        <div class="stats" id="statsRow">
+            <div class="stat">
+                <div class="stat-value green" id="statPassed">0</div>
+                <div class="stat-label">Passed</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value red" id="statFailed">0</div>
+                <div class="stat-label">Failed</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value blue" id="statPending">0</div>
+                <div class="stat-label">Pending</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="statTotal" style="color:var(--text)">0</div>
+                <div class="stat-label">Total</div>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+        <table class="device-table" id="deviceTable">
+            <thead>
+                <tr>
+                    <th>Serial</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Reports</th>
+                    <th>Last Report</th>
+                    <th>Location</th>
+                    <th>Info</th>
+                </tr>
+            </thead>
+            <tbody id="deviceBody"></tbody>
+        </table>
+        </div>
+
+        <div class="log-panel" id="logPanel">
+            <div class="log-header">Activity Log</div>
+            <div id="logBody"></div>
+        </div>
+    </div>
+
+    <!-- Empty state -->
+    <div id="emptyState" class="empty-state">
+        <div class="icon">📡</div>
+        <p>Choose an action above to get started</p>
+    </div>
+</div>
+
+<!-- Stop button -->
+<div class="stop-bar" id="stopBar">
+    <button class="danger" onclick="stopJob()">⏹ Stop</button>
+</div>
+
+<script>
+let pollTimer = null;
+let eventSource = null;
+
+// Generate a unique session ID per browser tab
+const SESSION_ID = 'sid_' + Math.random().toString(36).substring(2) + Date.now().toString(36);
+
+// --- API Calls ---
+
+async function startCheck() {
+    const serials = document.getElementById('checkInput').value.trim();
+    if (!serials) return;
+    const res = await fetch('/api/check', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({serials, sid: SESSION_ID})
+    });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+    showResults('Check Results');
+    startPolling();
+}
+
+async function startRun(serials) {
+    const res = await fetch('/api/run', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({serials: serials || '', sid: SESSION_ID})
+    });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+    showResults(data.mode === 'auto' ? 'Auto-Detect Monitor' : 'Device Monitor');
+    startPolling();
+}
+
+async function startQa() {
+    const serials = document.getElementById('qaInput').value.trim();
+    if (!serials) return;
+    const res = await fetch('/api/qa', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({serials, sid: SESSION_ID})
+    });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+    showResults('QA Validation');
+    startPolling();
+}
+
+async function stopJob() {
+    await fetch('/api/stop', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({sid: SESSION_ID})
+    });
+}
+
+// --- UI Updates ---
+
+function showResults(title) {
+    document.getElementById('results').classList.add('visible');
+    document.getElementById('resultsTitle').textContent = title;
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('deviceBody').innerHTML = '';
+    document.getElementById('logBody').innerHTML = '';
+    document.getElementById('stopBar').classList.add('visible');
+    setButtons(false);
+}
+
+function setButtons(enabled) {
+    document.querySelectorAll('.actions button').forEach(b => b.disabled = !enabled);
+    document.querySelectorAll('.actions input').forEach(i => i.disabled = !enabled);
+}
+
+function startPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(fetchStatus, 1500);
+    fetchStatus();
+    connectSSE();
+}
+
+function connectSSE() {
+    if (eventSource) eventSource.close();
+    eventSource = new EventSource('/api/events?sid=' + SESSION_ID);
+    eventSource.onmessage = (e) => {
+        try {
+            const event = JSON.parse(e.data);
+            if (event.type === 'job_complete' || event.type === 'device_update') {
+                fetchStatus();
+            }
+        } catch {}
+    };
+}
+
+async function fetchStatus() {
+    try {
+        const res = await fetch('/api/status?sid=' + SESSION_ID);
+        const data = await res.json();
+        updateUI(data);
+    } catch {}
+}
+
+function updateUI(data) {
+    // Status dot
+    const dot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    if (data.running) {
+        dot.className = 'status-dot running';
+        statusText.textContent = data.job_type ? data.job_type.toUpperCase() + ' running...' : 'Running...';
+    } else if (data.completed) {
+        dot.className = 'status-dot';
+        dot.style.background = data.failed > 0 ? 'var(--yellow)' : 'var(--green)';
+        dot.style.animation = 'none';
+        statusText.textContent = 'Complete';
+    } else {
+        dot.className = 'status-dot idle';
+        statusText.textContent = 'Idle';
+    }
+
+    // Stats
+    document.getElementById('statPassed').textContent = data.passed;
+    document.getElementById('statFailed').textContent = data.failed;
+    document.getElementById('statPending').textContent = data.pending;
+    document.getElementById('statTotal').textContent = data.total;
+    document.getElementById('elapsedTime').textContent = data.elapsed || '';
+
+    // Show results if there are devices
+    if (data.total > 0) {
+        document.getElementById('results').classList.add('visible');
+        document.getElementById('emptyState').style.display = 'none';
+    }
+
+    // Device table
+    const tbody = document.getElementById('deviceBody');
+    tbody.innerHTML = '';
+    const sorted = [...data.devices].sort((a, b) => {
+        const order = {failed: 0, pending: 1, warning: 2, passed: 3};
+        return (order[a.status] ?? 2) - (order[b.status] ?? 2);
+    });
+
+    for (const dev of sorted) {
+        const tr = document.createElement('tr');
+        const pct = dev.required > 0 ? Math.min(100, (dev.reports / dev.required) * 100) : 0;
+        const pctClass = pct >= 100 ? 'complete' : '';
+
+        tr.innerHTML = `
+            <td class="serial">${dev.serial}</td>
+            <td style="font-size:12px; color:var(--text-dim)">${dev.device_type || '—'}</td>
+            <td><span class="badge ${dev.status}">${dev.status}</span></td>
+            <td>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-family:'JetBrains Mono',monospace; font-size:12px;">
+                        ${dev.reports}/${dev.required}
+                    </span>
+                    <div class="progress-bar">
+                        <div class="progress-fill ${pctClass}" style="width:${pct}%"></div>
+                    </div>
+                </div>
+            </td>
+            <td style="font-size:12px;">${dev.last_report || '—'}</td>
+            <td style="font-size:12px; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${dev.last_location || '—'}</td>
+            <td style="font-size:12px; color:var(--red);">${dev.fail_reason || ''}</td>
+        `;
+        tbody.appendChild(tr);
+    }
+
+    // Log
+    const logBody = document.getElementById('logBody');
+    logBody.innerHTML = '';
+    for (const entry of data.log) {
+        const div = document.createElement('div');
+        div.className = 'log-entry ' + (entry.level || '');
+        div.innerHTML = `<span class="time">${entry.time}</span>${escapeHtml(entry.msg)}`;
+        logBody.appendChild(div);
+    }
+    logBody.scrollTop = logBody.scrollHeight;
+
+    // Stop bar / buttons
+    if (data.running) {
+        document.getElementById('stopBar').classList.add('visible');
+        setButtons(false);
+    } else {
+        document.getElementById('stopBar').classList.remove('visible');
+        setButtons(true);
+        if (data.completed && pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+    }
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+// Check status on page load
+fetchStatus();
+</script>
+
+</body>
+</html>
